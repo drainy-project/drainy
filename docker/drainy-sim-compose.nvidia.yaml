@@ -1,0 +1,29 @@
+services:
+  drainy_sim:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: sim
+    stdin_open: true
+    tty: true
+    network_mode: "host"
+    tmpfs:
+      - /tmp/runtime-root:mode=700
+    volumes:
+      - ../../drainy:/root/ws/drainy_ws/src/drainy
+      - ../../drainy_autonomous:/root/ws/drainy_ws/src/drainy_autonomous
+      - ../../../metrics:/root/ws/drainy_ws/metrics   # métricas de los experimentos, accesibles desde el host
+      - /dev/dri:/dev/dri
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /tmp/.docker.xauth:/tmp/.docker.xauth:rw
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-32}
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - XDG_RUNTIME_DIR=/tmp/runtime-root
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+    runtime: nvidia   # inyecta driver, dispositivos y el fichero EGL de NVIDIA (render headless)
+    command: "/bin/bash"

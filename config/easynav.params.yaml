@@ -2,6 +2,10 @@ controller_node:
   ros__parameters:
     use_sim_time: true
     controller_types: [drainy]
+    robot_limits:
+      max_vertical_vel: 0.5   # EasyNav rolling: 0 (default) drops linear.z; same as DrainyController's clamp
+      max_vertical_acc: 0.5
+      max_vertical_decel: 1.0
     drainy:
       freq: 10.0
       plugin: drainy_controller/DrainyController
@@ -26,7 +30,7 @@ maps_manager_node:
     drainy:
       freq: 0.5 
       plugin: drainy_maps_manager/DrainyMapsManager
-      map_path: /home/juanscelyg/ws/drainy_ws/
+      map_path: $DRAINY_WS/maps/      # env vars and ~ allowed; DRAINY_WS defaults to the workspace
       map_topic: /genz/local_map
       filter_min: 0.9
       filter_max: 1.1

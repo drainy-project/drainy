@@ -1,13 +1,78 @@
 # Copyright 2026 Intelligent Robotics Lab
 
 # Launches the EasyNav system with the drainy params.
+#
+# maps_manager_node.<plugin>.map_path may use environment variables ($HOME, ${DRAINY_WS},
+# ...) and '~'. DRAINY_WS defaults to the workspace folder (the parent of install/) when
+# it is not exported. A path that is still relative is resolved against that folder. The
+# folder is created if needed, so that the savemap service never points to a missing
+# directory.
 
 import os
-from ament_index_python.packages import get_package_share_directory
+import re
+
+import yaml
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+
+
+_ENV_VAR = re.compile(r'\$\{(\w+)\}|\$(\w+)')
+
+
+def get_workspace_dir():
+    path = get_package_prefix('drainy')
+    while os.path.basename(path) != 'install' and path != os.path.dirname(path):
+        path = os.path.dirname(path)
+    return os.path.dirname(path)
+
+
+def expand_path(path):
+    env = dict(os.environ)
+    env.setdefault('DRAINY_WS', get_workspace_dir())
+
+    def lookup(match):
+        name = match.group(1) or match.group(2)
+        if name not in env:
+            raise RuntimeError(f'map_path "{path}": environment variable {name} is not defined')
+        return env[name]
+
+    return _ENV_VAR.sub(lookup, os.path.expanduser(path))
+
+
+def resolve_map_path(params_file):
+    with open(params_file, 'r') as f:
+        params = yaml.safe_load(f) or {}
+    node_params = params.get('maps_manager_node', {}).get('ros__parameters', {})
+    overrides = {}
+    for plugin in node_params.get('map_types', []):
+        map_path = node_params.get(plugin, {}).get('map_path')
+        if not map_path:
+            continue
+        map_path = expand_path(map_path)
+        if not os.path.isabs(map_path):
+            map_path = os.path.join(get_workspace_dir(), map_path)
+        map_path = os.path.join(os.path.normpath(map_path), '')  # trailing '/'
+        os.makedirs(map_path, exist_ok=True)
+        overrides[plugin + '.map_path'] = map_path
+    return overrides
+
+
+def launch_setup(context, *args, **kwargs):
+    params_file = LaunchConfiguration('params_file').perform(context)
+    overrides = resolve_map_path(params_file)
+
+    easynav = Node(
+        package='easynav_system',
+        executable='system_main',
+        output='screen',
+        parameters=[params_file, overrides],
+    )
+
+    logs = [LogInfo(msg=f'Maps are saved in {p}') for p in overrides.values()]
+    return logs + [easynav]
 
 
 def generate_launch_description():
@@ -19,16 +84,7 @@ def generate_launch_description():
         description='EasyNav params file',
     )
 
-    easynav = Node(
-        package='easynav_system',
-        executable='system_main',
-        output='screen',
-        parameters=[
-            LaunchConfiguration('params_file'),
-        ],
-    )
-
     return LaunchDescription([
         params_file_arg,
-        easynav,
+        OpaqueFunction(function=launch_setup),
     ])

@@ -8,6 +8,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from launch.substitutions import Command, PathJoinSubstitution, LaunchConfiguration, FindExecutable
 from launch.event_handlers import OnProcessStart
+from launch.conditions import IfCondition, UnlessCondition
 import launch_ros.descriptions
 
 
@@ -75,6 +76,12 @@ def generate_launch_description():
     #     }],
     # )
 
+    headless_arg = DeclareLaunchArgument(
+        'headless',
+        default_value='false',
+        description='Run Gazebo without GUI, rendering the sensors on the GPU through EGL',
+    )
+
     gazebo_sim = ExecuteProcess(
         cmd=[
             'python3',
@@ -83,7 +90,23 @@ def generate_launch_description():
             LaunchConfiguration('world')
         ],
         cwd=sim_path,
-        output='screen'
+        output='screen',
+        condition=UnlessCondition(LaunchConfiguration('headless')),
+    ) # SIM
+
+    # simulation-gazebo only offers --headless (-s), whose sensors still need an X display.
+    # Headless mode: prepare the model store with --dryrun and start gz sim with --headless-rendering.
+    gazebo_sim_headless = ExecuteProcess(
+        cmd=[
+            'bash', '-c',
+            ['python3 simulation-gazebo --world ', LaunchConfiguration('world'), ' --dryrun'
+             ' && store=$HOME/.simulation-gazebo'
+             ' && GZ_SIM_RESOURCE_PATH=$store/models GZ_SIM_SERVER_CONFIG_PATH=$store/server.config'
+             ' exec gz sim -r -s --headless-rendering $store/worlds/', LaunchConfiguration('world'), '.sdf'],
+        ],
+        cwd=sim_path,
+        output='screen',
+        condition=IfCondition(LaunchConfiguration('headless')),
     ) # SIM
 
     px4_sitl = ExecuteProcess(
@@ -157,6 +180,15 @@ def generate_launch_description():
         )
     )
 
+    on_gazebo_headless_init = RegisterEventHandler(
+        OnProcessStart(
+            target_action=gazebo_sim_headless,
+            on_start=[
+                px4_sitl
+            ],
+        )
+    )
+
     on_px4_init = RegisterEventHandler(
         OnProcessStart(
             target_action=px4_sitl,
@@ -183,10 +215,13 @@ def generate_launch_description():
         x_arg,
         y_arg,
         z_arg,
+        headless_arg,
         OpaqueFunction(function=get_world),
         gazebo_sim,
+        gazebo_sim_headless,
         # static_tf,
         on_gazebo_init,
+        on_gazebo_headless_init,
         on_px4_init,
         on_bridge_init
         # robot_state_publisher_node,

@@ -10,15 +10,14 @@ services:
     tmpfs:
       - /tmp/runtime-root:mode=700
     volumes:
-      - ../../drainy:/root/drainy_ws/src/drainy
-      - ../../drainy_autonomous:/root/drainy_ws/src/drainy_autonomous
+      - ../../drainy:/root/ws/drainy_ws/src/drainy
+      - ../../drainy_autonomous:/root/ws/drainy_ws/src/drainy_autonomous
+      - ../../../metrics:/root/ws/drainy_ws/metrics   # métricas de los experimentos, accesibles desde el host
       - /dev/dri:/dev/dri
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - /tmp/.docker.xauth:/tmp/.docker.xauth:rw
     environment:
-      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
-      - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=all
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-32}
       - DISPLAY=${DISPLAY}
       - QT_X11_NO_MITSHM=1
       - XDG_RUNTIME_DIR=/tmp/runtime-root
