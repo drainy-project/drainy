@@ -22,6 +22,9 @@ localizer_node:
     drainy:
       freq: 20.0
       plugin: drainy_localizer/DrainyLocalizer
+      odom_topic: /mavros/mavros/local_position/odom          # drone odometry -> robot_pose in EasyNav
+      vision_source_topic: /genz/odometry                     # LiDAR odometry sent to PX4
+      vision_pose_topic: /mavros/mavros/vision_pose/pose      # external vision for PX4 (empty disables it)
 
 maps_manager_node:
   ros__parameters:
