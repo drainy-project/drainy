@@ -10,10 +10,13 @@ controller_node:
       freq: 10.0
       plugin: drainy_controller/DrainyController
       x_gain: 0.8
-      y_gain: 3.0
+      y_gain: 1.0             # gentle centering between the walls (3.0 made the robot zigzag)
       z_gain: 1.0
       yaw_gain: 1.0
-      safety_radius: 0.5 
+      safety_radius: 0.5
+      max_angular_vel: 0.5    # rad/s: slow turns keep the odometry stable
+      lookahead: 2.5          # m, point of the path that the robot heads to
+      front_stop: 0.8         # m: no motion towards a remembered obstacle closer than this
 
 localizer_node:
   ros__parameters:
@@ -25,6 +28,9 @@ localizer_node:
       odom_topic: /mavros/mavros/local_position/odom          # drone odometry -> robot_pose in EasyNav
       vision_source_topic: /genz/odometry                     # LiDAR odometry sent to PX4
       vision_pose_topic: /mavros/mavros/vision_pose/pose      # external vision for PX4 (empty disables it)
+      vision_max_speed: 1.5                                   # m/s, faster odometry jumps are not sent (0 disables)
+      vision_max_reject_time: 3.0                             # s, after this time the odometry is sent again
+      vision_gravity_align: true                              # level the odometry with the attitude of the autopilot
 
 maps_manager_node:
   ros__parameters:
@@ -35,8 +41,8 @@ maps_manager_node:
       plugin: drainy_maps_manager/DrainyMapsManager
       map_path: $DRAINY_WS/maps/      # env vars and ~ allowed; DRAINY_WS defaults to the workspace
       map_topic: /genz/local_map
-      filter_min: 0.9
-      filter_max: 1.1
+      slice_below: 0.15       # m below the robot altitude of the slice used for the map
+      slice_above: 0.15       # m above the robot altitude of the slice used for the map (thin: a low ceiling ahead is not a wall)
       max_lenght: 150.0
       resolution: 0.5
       confidence_lenght: 0.5

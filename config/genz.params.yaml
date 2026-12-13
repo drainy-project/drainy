@@ -1,12 +1,15 @@
+# GenZ-ICP parameters for the depth camera in narrow galleries (loaded by odometry.launch.py).
+# The voxel size is the key parameter: with 0.3 m (GenZ-ICP default) the odometry is lost when
+# the camera only sees a wall at about 2 m; with 0.15 m or less it is not.
 deskew: false
-max_range: 10.0
-min_range: 0.5
-voxel_size: 0.25
-map_cleanup_radius: 30.0
-desired_num_voxelized_points: 200
+max_range: 10.0                      # m, range of the depth camera
+min_range: 0.3
+voxel_size: 0.1                      # m
+max_points_per_voxel: 2
+map_cleanup_radius: 15.0             # m around the robot kept in the local map (/genz/local_map)
+desired_num_voxelized_points: 2000
 planarity_threshold: 0.2
-max_points_per_voxel: 1
 initial_threshold: 2.0
 min_motion_th: 0.1
 max_num_iterations: 100
-convergence_criterion: 0.01
+convergence_criterion: 0.0001
