@@ -17,7 +17,9 @@ ARG DEBIAN_FRONTEND=noninteractive
 # ==
 SHELL ["/bin/bash", "-c"]
 
-FROM base as dev
+# Stages: base -> ros -> core -> sim   (thirdparty.repos, plus thirdparty_sim.repos in sim)
+#                     -> dev            (core + sim in one go, from thirdparty_dev.repos)
+FROM base as ros
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -56,6 +58,8 @@ RUN /opt/ros/humble/lib/mavros/install_geographiclib_datasets.sh
 # ==
 ENV DRAINY_WS=/root/ws/drainy_ws
 
+FROM ros as core
+
 COPY thirdparty.repos /tmp/thirdparty.repos
 
 RUN mkdir -p ${DRAINY_WS}/src \
@@ -76,7 +80,7 @@ WORKDIR ${DRAINY_WS}
 
 ENV DEBIAN_FRONTEND=dialog
 
-FROM dev as sim
+FROM core as sim
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -106,5 +110,47 @@ RUN gz fuel download -u "https://fuel.gazebosim.org/1.0/OpenRobotics/models/NIOS
 RUN source /opt/ros/humble/setup.bash && cd ${DRAINY_WS} && colcon build --symlink-install
 
 RUN rm -rf /var/lib/apt/lists/*
+
+ENV DEBIAN_FRONTEND=dialog
+
+# ==
+# Development: everything in core and sim, but all the third-party code comes from thirdparty_dev.repos
+# ==
+FROM ros as dev
+
+COPY thirdparty_dev.repos /tmp/thirdparty_dev.repos
+
+# Same PX4 submodule workaround as in sim. The other repositories may have submodules too, hence the loop.
+RUN mkdir -p ${DRAINY_WS}/src \
+    && cd ${DRAINY_WS} && vcs import src < /tmp/thirdparty_dev.repos \
+    && for repo in $(find src/ThirdParty -name .gitmodules -not -path '*/PX4-Autopilot/*' -printf '%h\n'); do \
+           git -C $repo submodule update --init --recursive || exit 1; \
+       done \
+    && cd src/ThirdParty/robots/drone/PX4-Autopilot \
+    && git config -f .gitmodules --get-regexp '\.path$' | awk '{print $2}' \
+       | xargs git submodule update --init --recursive -- \
+    && test -f src/drivers/gps/devices/CMakeLists.txt \
+    && test -f Tools/simulation/gz/README.md
+
+# PX4 dependencies and Gazebo Harmonic (bash, so that --no-nuttx reaches the script)
+RUN apt update \
+    && cd ${DRAINY_WS} && bash src/ThirdParty/robots/drone/PX4-Autopilot/Tools/setup/ubuntu.sh --no-nuttx
+
+RUN apt update && cd ${DRAINY_WS} && rosdep install --from-paths src --ignore-src -y -r
+
+# ROS 2 <-> Gazebo bridge built for Gazebo Harmonic (ros-humble-ros-gz targets Fortress)
+RUN apt update && apt install -y ros-humble-ros-gzharmonic
+
+# World used by default in the simulation
+RUN gz fuel download -u "https://fuel.gazebosim.org/1.0/OpenRobotics/models/NIOSH SR Course Section 11"
+
+RUN source /opt/ros/humble/setup.bash && cd ${DRAINY_WS} && colcon build --symlink-install
+
+RUN rm -rf /var/lib/apt/lists/*
+
+RUN echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc \
+    && echo 'if [ -f "$DRAINY_WS/src/drainy/scripts/drainy_setup.bash" ]; then source "$DRAINY_WS/src/drainy/scripts/drainy_setup.bash"; else source "$DRAINY_WS/install/setup.bash"; export ROS_DOMAIN_ID=32; fi' >> ~/.bashrc
+
+WORKDIR ${DRAINY_WS}
 
 ENV DEBIAN_FRONTEND=dialog

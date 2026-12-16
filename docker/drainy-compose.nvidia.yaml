@@ -3,7 +3,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-      target: dev
+      target: core
     stdin_open: true
     tty: true
     network_mode: "host"
