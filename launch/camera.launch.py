@@ -13,10 +13,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 def generate_launch_description():
     ros_distro = os.environ.get('ROS_DISTRO', '').lower()
 
-    if ros_distro == 'humble':
-        pointcloud_param = 'pointcloud__neon__.enable'
-    else:
-        pointcloud_param = 'pointcloud.enable'
+    pointcloud_param = 'pointcloud.enable'
 
     realsense_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
