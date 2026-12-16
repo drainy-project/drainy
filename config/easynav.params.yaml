@@ -68,8 +68,6 @@ sensors_node:
       topic: /depth_camera/points
       type: sensor_msgs/msg/PointCloud2
 
-#     topic: /camera/camera/depth/color/points
-
 system_node:
   ros__parameters:
     use_sim_time: true

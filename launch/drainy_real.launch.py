@@ -1,6 +1,7 @@
 # Copyright 2026 Intelligent Robotics Lab
 
-# Launches only roboligo. MAVROS must already be running.
+# Launches roboligo and the node that adapts the RealSense cloud to the axes of the robot.
+# MAVROS must already be running.
 
 import os
 from ament_index_python.packages import get_package_share_directory
@@ -22,6 +23,16 @@ def generate_launch_description():
         ],
     )
 
+    camera_cloud = Node(
+        package="drainy",
+        executable="camera_cloud_node",
+        output="screen",
+        parameters=[
+            os.path.join(pkg_path, 'config', 'camera.params.yaml'),
+        ],
+    )
+
     return LaunchDescription([
         roboligo,
+        camera_cloud,
     ])

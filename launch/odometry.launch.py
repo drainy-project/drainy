@@ -1,6 +1,6 @@
 # Copyright 2026 Intelligent Robotics Lab
 
-# Launches GenZ-ICP odometry on the RealSense pointcloud with config/genz.params.yaml.
+# Launches GenZ-ICP odometry on the depth camera pointcloud with config/genz.params.yaml.
 
 import os
 from ament_index_python.packages import get_package_share_directory
@@ -13,7 +13,7 @@ from launch.substitutions import LaunchConfiguration
 def generate_launch_description():
     topic_arg = DeclareLaunchArgument(
         'topic',
-        default_value='/camera/camera/depth/color/points',
+        default_value='/depth_camera/points',
         description='Pointcloud topic used by GenZ-ICP',
     )
 

@@ -1,0 +1,10 @@
+# RealSense cloud -> cloud in the axes of the robot (camera_cloud_node, real robot only).
+camera_cloud_node:
+  ros__parameters:
+    input_topic: /camera/camera/depth/color/points
+    output_topic: /depth_camera/points       # same topic as the simulated camera
+    robot_frame: drainy_0
+    camera_frame: drainy_0/camera_link       # same frame as the simulated camera
+    camera_x: 0.16                           # m, camera position from the center of the robot
+    camera_y: 0.0
+    camera_z: 0.0
