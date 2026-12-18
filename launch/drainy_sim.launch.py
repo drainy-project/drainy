@@ -161,6 +161,7 @@ def generate_launch_description():
             output="screen",
             parameters=[
                 roboligo_params_file,
+                {'use_sim_time': True},
             ],
         )
     

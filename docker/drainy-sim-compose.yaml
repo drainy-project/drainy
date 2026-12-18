@@ -18,6 +18,7 @@ services:
       - /tmp/.docker.xauth:/tmp/.docker.xauth:rw
     environment:
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-32}
+      - DRAINY_SIM=true   # the drainy launches use the clock of the simulation
       - DISPLAY=${DISPLAY}
       - QT_X11_NO_MITSHM=1
       - XDG_RUNTIME_DIR=/tmp/runtime-root

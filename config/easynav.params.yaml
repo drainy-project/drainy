@@ -1,27 +1,38 @@
 controller_node:
   ros__parameters:
-    use_sim_time: true
     controller_types: [drainy]
     cmd_vel_keepalive_period: 0.5   # s: repeats the last command; roboligo needs one to start the setpoints
     robot_limits:
-      max_vertical_vel: 0.5   # EasyNav rolling: 0 (default) drops linear.z; same as DrainyController's clamp
+      max_vertical_vel: 0.5   # EasyNav rolling: 0 (default) drops linear.z; keep it >= drainy.max_vertical_vel
       max_vertical_acc: 0.5
       max_vertical_decel: 1.0
     drainy:
       freq: 10.0
       plugin: drainy_controller/DrainyController
+      # Gains
       x_gain: 0.8
       y_gain: 1.0             # gentle centering between the walls (3.0 made the robot zigzag)
       z_gain: 1.0
       yaw_gain: 1.0
-      safety_radius: 0.5
+      # Velocity limits
+      max_linear_vel: 0.5     # m/s, on X and on Y
+      max_vertical_vel: 0.5   # m/s, on Z
       max_angular_vel: 0.5    # rad/s: slow turns keep the odometry stable
+      # Safety
+      detection_limit: 3.5    # m, range of the points used to detect obstacles (RealSense)
+      safety_radius: 0.5      # m, horizontal distance of an imminent collision: the robot moves away
+      safety_vertical: 0.3    # m, vertical distance of an imminent collision (floor or ceiling)
+      avoidance_vel: 0.5      # m/s added away from an obstacle closer than safety_radius / safety_vertical
+      front_stop: 0.8         # m: no motion towards a remembered obstacle closer than this (0 disables)
+      memory_radius: 4.0      # m: obstacles seen closer than this are remembered
+      memory_time: 60.0       # s: a remembered obstacle is forgotten this time after it was last seen
+      # Path following
+      yaw_limit: 0.1          # rad: with a larger heading error the robot only turns
       lookahead: 2.5          # m, point of the path that the robot heads to
-      front_stop: 0.8         # m: no motion towards a remembered obstacle closer than this
+      convergence_limit: 2.0  # m: closer than this to the goal the robot goes straight to it
 
 localizer_node:
   ros__parameters:
-    use_sim_time: true
     localizer_types: [drainy]
     drainy:
       freq: 20.0
@@ -30,12 +41,12 @@ localizer_node:
       vision_source_topic: /genz/odometry                     # LiDAR odometry sent to PX4
       vision_pose_topic: /mavros/mavros/vision_pose/pose      # external vision for PX4 (empty disables it)
       vision_max_speed: 1.5                                   # m/s, faster odometry jumps are not sent (0 disables)
+      vision_jump_margin: 0.15                                # m, distance always allowed between two poses sent
       vision_max_reject_time: 3.0                             # s, after this time the odometry is sent again
       vision_gravity_align: true                              # level the odometry with the attitude of the autopilot
 
 maps_manager_node:
   ros__parameters:
-    use_sim_time: true
     map_types: [drainy]
     drainy:
       freq: 0.5 
@@ -50,7 +61,6 @@ maps_manager_node:
 
 planner_node:
   ros__parameters:
-    use_sim_time: true
     planner_types: [drainy]
     drainy:
       freq: 1.0
@@ -60,7 +70,6 @@ planner_node:
 
 sensors_node:
   ros__parameters:
-    use_sim_time: true
     forget_time: 0.5
     sensors: [rgbd]
     perception_default_frame: odom
@@ -70,7 +79,6 @@ sensors_node:
 
 system_node:
   ros__parameters:
-    use_sim_time: true
     use_real_time: false
     robot_frame: drainy_0
     robot_footprint_frame: drainy_0

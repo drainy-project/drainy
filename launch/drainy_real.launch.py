@@ -1,7 +1,7 @@
 # Copyright 2026 Intelligent Robotics Lab
 
 # Launches roboligo and the node that adapts the RealSense cloud to the axes of the robot.
-# MAVROS must already be running.
+# MAVROS must already be running. Real drone: both nodes use the system clock (use_sim_time false).
 
 import os
 from ament_index_python.packages import get_package_share_directory
@@ -14,12 +14,15 @@ def generate_launch_description():
 
     roboligo_params_file = os.path.join(pkg_path, 'config', 'roboligo.params.yaml')
 
+    use_sim_time = {'use_sim_time': False}
+
     roboligo = Node(
         package="roboligo_system",
         executable="roboligo_main",
         output="screen",
         parameters=[
             roboligo_params_file,
+            use_sim_time,
         ],
     )
 
@@ -29,6 +32,7 @@ def generate_launch_description():
         output="screen",
         parameters=[
             os.path.join(pkg_path, 'config', 'camera.params.yaml'),
+            use_sim_time,
         ],
     )
 

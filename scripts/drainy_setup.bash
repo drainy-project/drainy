@@ -34,4 +34,12 @@ fi
 # Exported last so nothing sourced above can override it
 export ROS_DOMAIN_ID=$DRAINY_ROS_DOMAIN_ID
 
-echo "[drainy_setup] Workspace: $DRAINY_WS | ROS_DOMAIN_ID=$ROS_DOMAIN_ID"
+# DRAINY_SIM is not set here: defined (and not "false") means simulation, otherwise the real drone
+_drainy_sim="${DRAINY_SIM:-}"
+if [[ -n "${_drainy_sim// /}" && "${_drainy_sim,,}" != "false" ]]; then
+  _drainy_mode="simulation (DRAINY_SIM=$_drainy_sim): drainy launches use the simulation clock"
+else
+  _drainy_mode="real drone (DRAINY_SIM not defined or false): drainy launches use the system clock"
+fi
+echo "[drainy_setup] Workspace: $DRAINY_WS | ROS_DOMAIN_ID=$ROS_DOMAIN_ID | $_drainy_mode"
+unset _drainy_sim _drainy_mode

@@ -7,6 +7,9 @@
 # it is not exported. A path that is still relative is resolved against that folder. The
 # folder is created if needed, so that the savemap service never points to a missing
 # directory.
+#
+# use_sim_time applies to every EasyNav node. By default it follows DRAINY_SIM: true in
+# simulation (DRAINY_SIM defined and not 'false'), false on the real drone.
 
 import os
 import re
@@ -17,9 +20,17 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 _ENV_VAR = re.compile(r'\$\{(\w+)\}|\$(\w+)')
+
+
+def sim_mode():
+    """Simulation if DRAINY_SIM is defined with any value but 'false'; real drone if it is
+    not defined, empty or 'false'."""
+    value = os.environ.get('DRAINY_SIM', '').strip()
+    return value != '' and value.lower() != 'false'
 
 
 def get_workspace_dir():
@@ -68,10 +79,15 @@ def launch_setup(context, *args, **kwargs):
         package='easynav_system',
         executable='system_main',
         output='screen',
-        parameters=[params_file, overrides],
+        parameters=[
+            params_file,
+            overrides,
+            {'use_sim_time': ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool)},
+        ],
     )
 
     logs = [LogInfo(msg=f'Maps are saved in {p}') for p in overrides.values()]
+    logs.append(LogInfo(msg='use_sim_time: ' + LaunchConfiguration('use_sim_time').perform(context)))
     return logs + [easynav]
 
 
@@ -84,7 +100,14 @@ def generate_launch_description():
         description='EasyNav params file',
     )
 
+    use_sim_time_arg = DeclareLaunchArgument(
+        'use_sim_time',
+        default_value=str(sim_mode()).lower(),
+        description='Clock of the simulation (/clock). Default: true if DRAINY_SIM is defined and not false',
+    )
+
     return LaunchDescription([
         params_file_arg,
+        use_sim_time_arg,
         OpaqueFunction(function=launch_setup),
     ])
