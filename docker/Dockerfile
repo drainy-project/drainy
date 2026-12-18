@@ -17,9 +17,10 @@ ARG DEBIAN_FRONTEND=noninteractive
 # ==
 SHELL ["/bin/bash", "-c"]
 
-# Stages: base -> ros -> core -> sim   (thirdparty.repos, plus thirdparty_sim.repos in sim)
-#                     -> dev            (core + sim in one go, from thirdparty_dev.repos)
-FROM base as ros
+# Stages: base -> humble -> ros -> core -> sim   (thirdparty.repos, plus thirdparty_sim.repos in sim)
+#                               -> dev            (core + sim in one go, from thirdparty_dev.repos)
+#                        -> viz                   (only RViz and the messages of Drainy)
+FROM base as humble
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -36,6 +37,41 @@ RUN apt update && apt upgrade -y \
     && source "/root/.bashrc" \
     && rosdep init && rosdep update \
     && apt update && apt upgrade -y
+
+# ==
+# Visualization: RViz connected to the robot or to the simulation through the network
+# ==
+FROM humble as viz
+
+RUN apt update \
+    && apt install -y ros-humble-desktop \
+                        ros-humble-rmw-cyclonedds-cpp \
+                        ros-humble-mavros-msgs \
+                        ros-humble-realsense2-camera-msgs \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV DRAINY_WS=/root/ws/drainy_ws
+
+COPY thirdparty.repos /tmp/thirdparty.repos
+
+# Messages without apt package: only these two packages are built, the rest of the code is removed
+RUN mkdir -p /tmp/msgs/src ${DRAINY_WS} \
+    && cd /tmp/msgs && vcs import --shallow src < /tmp/thirdparty.repos \
+    && source /opt/ros/humble/setup.bash \
+    && colcon build --install-base ${DRAINY_WS}/install \
+                    --packages-select easynav_interfaces roboligo_interfaces \
+                    --cmake-args -DBUILD_TESTING=OFF \
+    && rm -rf /tmp/msgs
+
+RUN echo "source ${DRAINY_WS}/install/setup.bash" >> ~/.bashrc
+
+WORKDIR ${DRAINY_WS}
+
+# Loads ROS 2 and the messages before any command of the container
+ENTRYPOINT ["/bin/bash", "-c", "source $DRAINY_WS/install/setup.bash && exec \"$@\"", "--"]
+CMD ["rviz2"]
+
+FROM humble as ros
 
 RUN apt update \
     && apt install -y wget curl gnupg lsb-release git build-essential nano \
